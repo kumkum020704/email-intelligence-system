@@ -1,31 +1,30 @@
 /**
- * EmailForm.jsx
- * -------------
- * The main input form: email subject + body textareas and the analyze button.
- * Props:
- *   onAnalyze(subject, body) - called when the user submits
- *   loading                  - boolean, shows spinner when true
- *   error                    - error string to display below the form
+ * EmailForm.jsx — Professional input form with character count and sample emails.
  */
-
 import { useState } from "react";
 
-const SAMPLE_EMAIL = {
-  subject: "Issue with my order ORD-4591",
-  body: `Hello support team,
-
-I placed an order last week (ORD-4591) and it has still not arrived. The tracking page shows the package has been stuck at the warehouse for 3 days now.
-
-This is very frustrating as I needed the items urgently for an event this weekend. I have tried calling the courier but they said I need to contact the merchant.
-
-Could you please look into this immediately and provide an update? I would also like to know if a replacement or refund is possible if the package is lost.
-
-Thank you for your help.`,
-};
+const SAMPLES = [
+  {
+    label: "Interview",
+    subject: "Interview slot confirmation – May 8",
+    body: "Are you available for the interview on May 8 from 9:00 to 9:45 AM IST? Please confirm your availability by tomorrow morning.",
+  },
+  {
+    label: "Support Issue",
+    subject: "Issue with my order ORD-4591",
+    body: `Hello support team,\n\nI placed an order last week (ORD-4591) and it has still not arrived. The tracking page shows the package has been stuck at the warehouse for 3 days now.\n\nThis is very frustrating as I needed the items urgently for an event this weekend. Could you please look into this immediately and provide an update? I would also like to know if a replacement or refund is possible.\n\nThank you.`,
+  },
+  {
+    label: "Deadline",
+    subject: "Project Alpha deadline update",
+    body: "Hi team, the deadline for Alpha is approaching fast. We need to finalize all deliverables by end of week. Please ensure all tasks are documented and let me know if you need support. Reply by EOD today.",
+  },
+];
 
 export default function EmailForm({ onAnalyze, loading, error }) {
   const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [body, setBody]       = useState("");
+  const [sampleIdx, setSampleIdx] = useState(0);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -34,98 +33,74 @@ export default function EmailForm({ onAnalyze, loading, error }) {
   };
 
   const loadSample = () => {
-    setSubject(SAMPLE_EMAIL.subject);
-    setBody(SAMPLE_EMAIL.body);
+    const s = SAMPLES[sampleIdx % SAMPLES.length];
+    setSubject(s.subject);
+    setBody(s.body);
+    setSampleIdx(i => i + 1);
   };
 
-  const clearForm = () => {
-    setSubject("");
-    setBody("");
-  };
+  const clearForm = () => { setSubject(""); setBody(""); };
 
   const isReady = (subject.trim() || body.trim()) && !loading;
 
   return (
     <section className="form-section">
-      <div className="card">
-        {/* Card top row */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" }}>
-          <h2 className="card-title" style={{ margin: 0 }}>
-            <span className="card-title-icon">✉️</span>
+      <div className="glass-card">
+
+        {/* Header row */}
+        <div className="form-header">
+          <div className="form-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
             Email Input
-          </h2>
-          <div style={{ display: "flex", gap: "8px" }}>
-            <button
-              type="button"
-              onClick={loadSample}
-              style={{
-                padding: "6px 14px",
-                background: "rgba(124,92,252,0.12)",
-                border: "1px solid rgba(124,92,252,0.3)",
-                borderRadius: "8px",
-                color: "#7c5cfc",
-                fontSize: "12px",
-                fontWeight: "600",
-                cursor: "pointer",
-                fontFamily: "Inter, sans-serif",
-              }}
-            >
-              Try Sample
+          </div>
+          <div className="form-actions">
+            <button type="button" onClick={loadSample} className="btn-sm primary">
+              ✦ Try Sample {sampleIdx > 0 ? `(${SAMPLES[(sampleIdx) % SAMPLES.length].label})` : ""}
             </button>
-            <button
-              type="button"
-              onClick={clearForm}
-              style={{
-                padding: "6px 14px",
-                background: "rgba(255,255,255,0.05)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: "8px",
-                color: "#9898b8",
-                fontSize: "12px",
-                fontWeight: "600",
-                cursor: "pointer",
-                fontFamily: "Inter, sans-serif",
-              }}
-            >
-              Clear
-            </button>
+            <button type="button" onClick={clearForm} className="btn-sm ghost">Clear</button>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="form-grid">
-          {/* Subject field */}
-          <div className="field-group">
+
+          {/* Subject */}
+          <div className="field-wrap">
             <label className="field-label" htmlFor="email-subject">
-              📌 Subject Line
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 7h10M7 12h5"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+              Subject Line
             </label>
             <input
               id="email-subject"
               type="text"
               className="field-input"
-              placeholder="e.g. Issue with my order, Meeting tomorrow, 50% sale..."
+              placeholder="e.g. Interview on May 8, Urgent: order not arrived…"
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
+              onChange={e => setSubject(e.target.value)}
               disabled={loading}
             />
           </div>
 
-          {/* Body field */}
-          <div className="field-group">
+          {/* Body */}
+          <div className="field-wrap">
             <label className="field-label" htmlFor="email-body">
-              📄 Email Body
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+              Email Body
             </label>
             <textarea
               id="email-body"
               className="field-textarea"
-              placeholder="Paste the full email body here..."
+              placeholder="Paste the full email body here…"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={e => setBody(e.target.value)}
               disabled={loading}
               rows={8}
             />
+            <div className="field-hint">{body.length > 0 ? `${body.split(/\s+/).filter(Boolean).length} words` : "Paste email content above"}</div>
           </div>
 
-          {/* Error message */}
+          {/* Error */}
           {error && (
             <div className="error-box" role="alert">
               <span style={{ flexShrink: 0 }}>⚠️</span>
@@ -133,28 +108,20 @@ export default function EmailForm({ onAnalyze, loading, error }) {
                 <strong>Error: </strong>{error}
                 {error.includes("Models not trained") && (
                   <div style={{ marginTop: "6px", fontSize: "12px", opacity: 0.8 }}>
-                    Run: <code style={{ fontFamily: "JetBrains Mono, monospace" }}>py -3 train_model.py</code> in the backend folder
+                    Run <code>python train_model.py</code> in the backend folder.
                   </div>
                 )}
               </div>
             </div>
           )}
 
-          {/* Submit button */}
-          <button
-            id="analyze-btn"
-            type="submit"
-            className="btn-analyze"
-            disabled={!isReady}
-          >
+          {/* Submit */}
+          <button id="analyze-btn" type="submit" className="btn-analyze" disabled={!isReady}>
             {loading ? (
-              <>
-                <span className="spinner-sm" />
-                Analyzing email...
-              </>
+              <><span className="spinner-sm" /> Analyzing email…</>
             ) : (
               <>
-                <span>⚡</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="m13 2-3 7h7l-3 7"/><path d="M5 12H2M22 12h-3M12 5V2M12 22v-3"/></svg>
                 Analyze Email
               </>
             )}

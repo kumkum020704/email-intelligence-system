@@ -1,10 +1,6 @@
 /**
- * App.jsx
- * -------
- * Root component for the Email Intelligence System frontend.
- * Manages global state: results, loading, error, and backend health.
+ * App.jsx — Root component, professional layout with topbar + hero + footer.
  */
-
 import { useState, useEffect } from "react";
 import "./index.css";
 import EmailForm from "./components/EmailForm";
@@ -13,16 +9,13 @@ import LoadingSpinner from "./components/LoadingSpinner";
 import { analyzeEmail, checkHealth } from "./api/emailApi";
 
 export default function App() {
-  const [results, setResults]   = useState(null);
-  const [loading, setLoading]   = useState(false);
-  const [error, setError]       = useState("");
-  const [health, setHealth]     = useState(null); // null=checking, true=ok, false=down
+  const [results, setResults] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState("");
+  const [health, setHealth]   = useState(null);
 
-  // Check backend health on mount
   useEffect(() => {
-    checkHealth()
-      .then((h) => setHealth(h))
-      .catch(() => setHealth(false));
+    checkHealth().then(setHealth).catch(() => setHealth(false));
   }, []);
 
   const handleAnalyze = async (subject, body) => {
@@ -39,67 +32,77 @@ export default function App() {
     }
   };
 
-  return (
-    <div id="app-root">
-      <div className="app-wrapper">
+  const modelsReady = health && health.models_loaded;
 
-        {/* ── Header ── */}
-        <header className="app-header">
-          <div className="header-badge">
-            <span>🤖</span>
-            ML-Powered • No LLM
+  return (
+    <>
+      {/* ── Topbar ── */}
+      <nav>
+        <div className="topbar">
+          <div className="topbar-logo">
+            <div className="topbar-logo-icon">🧠</div>
+            EmailIQ <span>/ ML Intelligence</span>
           </div>
-          <h1 className="header-title">
-            Email <span>Intelligence</span> System
+          <div className="topbar-pill">
+            {modelsReady ? "Models Ready" : health === false ? "Backend Offline" : "Connecting…"}
+          </div>
+        </div>
+      </nav>
+
+      {/* ── Hero ── */}
+      <div className="page-wrapper">
+        <header className="hero">
+          <div className="hero-eyebrow">
+            <span />  ML-Powered · No LLM APIs · 100% Local  <span />
+          </div>
+          <h1 className="hero-title">
+            Understand Every Email<br />
+            <span className="grad-text">Instantly &amp; Intelligently</span>
           </h1>
-          <p className="header-subtitle">
-            Classify, prioritize, and summarize emails using traditional NLP &amp; Machine Learning.
-            Built with scikit-learn — no OpenAI, no Gemini, no Claude.
+          <p className="hero-sub">
+            Classify, prioritize, summarize and detect reply intent using
+            scikit-learn — no OpenAI, no Gemini, no external APIs.
           </p>
-          <div className="header-tags">
-            {["TF-IDF", "Logistic Regression", "Naive Bayes", "Random Forest", "NLTK", "FastAPI"].map(t => (
+          <div className="hero-tags">
+            {["TF-IDF", "Logistic Regression", "Naive Bayes", "NLTK", "FastAPI", "Rule-Based NLP"].map(t => (
               <span className="tag" key={t}>{t}</span>
             ))}
           </div>
         </header>
 
-        {/* ── Backend Status Banner ── */}
+        {/* ── Status ── */}
         {health !== null && (
-          <div className={`status-banner ${health && health.models_loaded ? "ready" : "error"}`} role="status">
+          <div className={`status-bar ${modelsReady ? "ok" : "error"}`} role="status">
             <div className="status-dot" />
-            {health && health.models_loaded
-              ? "✅ Backend connected — Models loaded and ready"
-              : health && !health.models_loaded
-              ? "⚠️ Backend connected — Models not trained yet. Run: py -3 train_model.py"
-              : "❌ Cannot reach backend — Make sure FastAPI is running on port 8000"
-            }
+            {modelsReady
+              ? "Backend connected — all models loaded and ready"
+              : health && !modelsReady
+              ? "Backend connected — models not trained yet. Run: python train_model.py"
+              : "Cannot reach backend — make sure FastAPI is running on port 8000"}
           </div>
         )}
 
-        {/* ── Input Form ── */}
-        <EmailForm
-          onAnalyze={handleAnalyze}
-          loading={loading}
-          error={error}
-        />
+        {/* ── Form ── */}
+        <EmailForm onAnalyze={handleAnalyze} loading={loading} error={error} />
 
-        {/* ── Loading Skeleton ── */}
+        {/* ── Loading ── */}
         {loading && <LoadingSpinner />}
 
         {/* ── Results ── */}
         {!loading && results && <ResultCards results={results} />}
-
       </div>
 
       {/* ── Footer ── */}
       <footer className="app-footer">
-        <div className="app-wrapper" style={{ padding: "0 24px" }}>
-          <p>
-            Built with <strong>FastAPI</strong> · <strong>scikit-learn</strong> · <strong>React</strong> ·{" "}
-            <strong>NLTK</strong> — 100% local, no external AI APIs.
-          </p>
+        <div className="footer-left">
+          Built with <strong>FastAPI</strong> · <strong>scikit-learn</strong> · <strong>React</strong> · <strong>NLTK</strong>
+        </div>
+        <div className="footer-right">
+          {["Python 3", "scikit-learn", "FastAPI", "Vite"].map(t => (
+            <span className="footer-tag" key={t}>{t}</span>
+          ))}
         </div>
       </footer>
-    </div>
+    </>
   );
 }

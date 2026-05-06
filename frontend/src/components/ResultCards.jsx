@@ -1,165 +1,176 @@
 /**
- * ResultCards.jsx
- * ---------------
- * Renders the 5 analysis result cards:
- *  - Category (with colored badge)
- *  - Priority (urgent/not-urgent badge)
- *  - Sentiment (positive/neutral/negative badge)
- *  - Summary (full-width extractive summary block)
- *  - Suggested Reply Intent (with method label)
- *
- * Also includes a "Copy Results" button.
- *
- * Props:
- *   results - the full analysis object from /analyze-email
+ * ResultCards.jsx — Professional result display with 5 cards.
  */
-
 import { useState } from "react";
 
-// Map labels to emojis and CSS classes
-const CATEGORY_CONFIG = {
-  "Work":     { emoji: "💼", cls: "badge-work",     accent: "#4b9eff" },
-  "Personal": { emoji: "👤", cls: "badge-personal",  accent: "#fbbf24" },
-  "Promotional": { emoji: "🏷️", cls: "badge-promo",  accent: "#7c5cfc" },
-  "Spam":     { emoji: "🚫", cls: "badge-spam",      accent: "#f87171" },
-  "Support":  { emoji: "🎧", cls: "badge-support",   accent: "#00d4ff" },
+/* ── Config maps ── */
+const CAT = {
+  Work:        { emoji: "💼", color: "#4b9eff" },
+  Personal:    { emoji: "👤", color: "#fbbf24" },
+  Promotional: { emoji: "🏷️", color: "#7c5cfc" },
+  Spam:        { emoji: "🚫", color: "#f87171" },
+  Support:     { emoji: "🎧", color: "#00d4ff" },
+};
+const URGENCY = {
+  Urgent:     { emoji: "🔴", color: "#f87171" },
+  "Not Urgent": { emoji: "🟢", color: "#22d3a5" },
+};
+const IMPORTANCE = {
+  Important: { emoji: "⭐", color: "#fbbf24" },
+  Normal:    { emoji: "○", color: "#5a5a7a" },
+};
+const LEVEL = {
+  High:   { emoji: "▲", color: "#f87171" },
+  Medium: { emoji: "◆", color: "#fb923c" },
+  Low:    { emoji: "▼", color: "#22d3a5" },
+};
+const SENTIMENT = {
+  Positive: { emoji: "😊", color: "#22d3a5" },
+  Neutral:  { emoji: "😐", color: "#6b6b8a" },
+  Negative: { emoji: "😞", color: "#f87171" },
+};
+const INTENT = {
+  "Availability Confirmation": { emoji: "📅", color: "#4b9eff" },
+  "Information Submission":    { emoji: "📎", color: "#fbbf24" },
+  "Answer Required":           { emoji: "❓", color: "#00d4ff" },
+  "Confirmation Required":     { emoji: "✅", color: "#22d3a5" },
+  "Follow-up":                 { emoji: "📬", color: "#7c5cfc" },
+  "Thank You":                 { emoji: "🙌", color: "#22d3a5" },
+  "Apology":                   { emoji: "🙏", color: "#fb923c" },
+  "Rejection":                 { emoji: "❌", color: "#f87171" },
 };
 
-const PRIORITY_CONFIG = {
-  "Urgent":     { emoji: "🔴", cls: "badge-urgent",    accent: "#f87171" },
-  "Not Urgent": { emoji: "🟢", cls: "badge-noturgent", accent: "#22d3a5" },
-};
+/* ── Reusable sub-components ── */
+function CardLabel({ icon, children }) {
+  return (
+    <div className="card-label">
+      {icon && <span>{icon}</span>}
+      {children}
+    </div>
+  );
+}
 
-const SENTIMENT_CONFIG = {
-  "Positive": { emoji: "😊", cls: "badge-positive", accent: "#22d3a5" },
-  "Neutral":  { emoji: "😐", cls: "badge-neutral",  accent: "#9898b8" },
-  "Negative": { emoji: "😞", cls: "badge-negative", accent: "#f87171" },
-};
+function Badge({ emoji, label, color }) {
+  return (
+    <div className="badge" style={{ background: `${color}18`, color, borderColor: `${color}40` }}>
+      <span>{emoji}</span><span>{label}</span>
+    </div>
+  );
+}
 
-const INTENT_EMOJIS = {
-  "Apology":                  "🙏",
-  "Follow-up":                "📬",
-  "Confirmation":             "✅",
-  "Rejection":                "❌",
-  "Request for more details": "🔍",
-  "Thank you response":       "🙌",
-};
-
-function ConfidenceBar({ value }) {
+function ConfBar({ value }) {
   const pct = Math.round(value * 100);
   return (
-    <div>
-      <div className="confidence-bar">
-        <div className="confidence-fill" style={{ width: `${pct}%` }} />
-      </div>
-      <div className="confidence-text">Model confidence: {pct}%</div>
+    <div className="conf-wrap">
+      <div className="conf-bar"><div className="conf-fill" style={{ width: `${pct}%` }} /></div>
+      <div className="conf-text">Model confidence: {pct}%</div>
     </div>
   );
 }
 
+/* ── Individual cards ── */
 function CategoryCard({ category, confidence }) {
-  const config = CATEGORY_CONFIG[category] || { emoji: "📧", cls: "badge-neutral", accent: "#9898b8" };
+  const c = CAT[category] || { emoji: "📧", color: "#6b6b8a" };
   return (
     <div className="result-card" style={{ animationDelay: "0.05s" }}>
-      <div className="result-card-accent" style={{ background: config.accent }} />
-      <div className="result-label">
-        <span>🗂️</span> Category
-      </div>
-      <div className="result-badge" style={{ background: `${config.accent}1a`, color: config.accent, borderColor: `${config.accent}4d` }}>
-        <span>{config.emoji}</span>
-        <span>{category}</span>
-      </div>
-      <ConfidenceBar value={confidence} />
+      <div className="card-top-bar" style={{ background: c.color }} />
+      <CardLabel icon="🗂️">Category</CardLabel>
+      <Badge emoji={c.emoji} label={category} color={c.color} />
+      <ConfBar value={confidence} />
     </div>
   );
 }
 
-function PriorityCard({ priority, confidence }) {
-  const config = PRIORITY_CONFIG[priority] || PRIORITY_CONFIG["Not Urgent"];
+function PriorityCard({ urgency, importance, priorityLevel, confidence }) {
+  const u = URGENCY[urgency]         || URGENCY["Not Urgent"];
+  const i = IMPORTANCE[importance]   || IMPORTANCE["Normal"];
+  const l = LEVEL[priorityLevel]     || LEVEL["Low"];
   return (
     <div className="result-card" style={{ animationDelay: "0.10s" }}>
-      <div className="result-card-accent" style={{ background: config.accent }} />
-      <div className="result-label">
-        <span>⚡</span> Priority
+      <div className="card-top-bar" style={{ background: u.color }} />
+      <CardLabel icon="⚡">Priority Analysis</CardLabel>
+      <div className="priority-grid">
+        <div className="priority-col">
+          <div className="badge-sub-label">Urgency</div>
+          <Badge emoji={u.emoji} label={urgency} color={u.color} />
+        </div>
+        <div className="priority-col">
+          <div className="badge-sub-label">Importance</div>
+          <Badge emoji={i.emoji} label={importance} color={i.color} />
+        </div>
+        <div className="priority-col">
+          <div className="badge-sub-label">Level</div>
+          <Badge emoji={l.emoji} label={priorityLevel} color={l.color} />
+        </div>
       </div>
-      <div className="result-badge" style={{ background: `${config.accent}1a`, color: config.accent, borderColor: `${config.accent}4d` }}>
-        <span>{config.emoji}</span>
-        <span>{priority}</span>
-      </div>
-      <ConfidenceBar value={confidence} />
+      <ConfBar value={confidence} />
     </div>
   );
 }
 
 function SentimentCard({ sentiment, confidence }) {
-  const config = SENTIMENT_CONFIG[sentiment] || SENTIMENT_CONFIG["Neutral"];
+  const s = SENTIMENT[sentiment] || SENTIMENT["Neutral"];
   return (
     <div className="result-card" style={{ animationDelay: "0.15s" }}>
-      <div className="result-card-accent" style={{ background: config.accent }} />
-      <div className="result-label">
-        <span>🧠</span> Sentiment
-      </div>
-      <div className="result-badge" style={{ background: `${config.accent}1a`, color: config.accent, borderColor: `${config.accent}4d` }}>
-        <span>{config.emoji}</span>
-        <span>{sentiment}</span>
-      </div>
-      <ConfidenceBar value={confidence} />
-    </div>
-  );
-}
-
-function SummaryCard({ summary }) {
-  return (
-    <div className="result-card summary" style={{ animationDelay: "0.20s" }}>
-      <div className="result-card-accent" style={{ background: "linear-gradient(90deg, #7c5cfc, #4b9eff)" }} />
-      <div className="result-label">
-        <span>📝</span> Extractive Summary
-        <span style={{
-          marginLeft: "auto",
-          background: "rgba(124,92,252,0.12)",
-          color: "#7c5cfc",
-          padding: "2px 8px",
-          borderRadius: "100px",
-          fontSize: "10px",
-          fontWeight: "700",
-          letterSpacing: "0.06em",
-        }}>NLP • No LLM</span>
-      </div>
-      <div className="summary-text">{summary}</div>
+      <div className="card-top-bar" style={{ background: s.color }} />
+      <CardLabel icon="🧠">Sentiment</CardLabel>
+      <Badge emoji={s.emoji} label={sentiment} color={s.color} />
+      <ConfBar value={confidence} />
     </div>
   );
 }
 
 function IntentCard({ intent, method }) {
-  const emoji = INTENT_EMOJIS[intent] || "💬";
+  const cfg = INTENT[intent] || { emoji: "💬", color: "#7c5cfc" };
   return (
-    <div className="result-card" style={{ animationDelay: "0.25s" }}>
-      <div className="result-card-accent" style={{ background: "#fb923c" }} />
-      <div className="result-label">
-        <span>💬</span> Suggested Reply Intent
-      </div>
-      <div className="intent-badge">
-        <span>{emoji}</span>
-        <span>{intent}</span>
+    <div className="result-card" style={{ animationDelay: "0.20s" }}>
+      <div className="card-top-bar" style={{ background: cfg.color }} />
+      <CardLabel icon="💬">Suggested Reply Intent</CardLabel>
+      <div className="intent-pill" style={{ background: `${cfg.color}14`, borderColor: `${cfg.color}35`, color: cfg.color }}>
+        <span>{cfg.emoji}</span><span>{intent}</span>
       </div>
       <div className="intent-method">via {method}</div>
     </div>
   );
 }
 
+function SummaryCard({ summary }) {
+  const lines = summary.split("\n").filter(Boolean);
+  const isBullet = lines.some(l => l.startsWith("•"));
+  return (
+    <div className="result-card wide" style={{ animationDelay: "0.25s" }}>
+      <div className="card-top-bar" style={{ background: "linear-gradient(90deg,#7c5cfc,#4b9eff,#00d4ff)" }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <CardLabel icon="📝">Smart Summary</CardLabel>
+        <span className="summary-nlp-tag">NLP · No LLM</span>
+      </div>
+      {isBullet ? (
+        <ul className="summary-bullets">
+          {lines.map((l, i) => <li key={i}>{l.replace(/^•\s*/, "")}</li>)}
+        </ul>
+      ) : (
+        <div className="summary-text">{summary}</div>
+      )}
+    </div>
+  );
+}
+
+/* ── Main export ── */
 export default function ResultCards({ results }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
-    const text = `📧 Email Analysis Results
-━━━━━━━━━━━━━━━━━━━━━━
-🗂️  Category:     ${results.category} (${Math.round(results.category_confidence * 100)}% confidence)
-⚡  Priority:     ${results.priority} (${Math.round(results.priority_confidence * 100)}% confidence)
-🧠  Sentiment:    ${results.sentiment} (${Math.round(results.sentiment_confidence * 100)}% confidence)
-💬  Reply Intent: ${results.reply_intent}
+    const text =
+`📧 EmailIQ — Analysis Results
+━━━━━━━━━━━━━━━━━━━━━━━━
+🗂️  Category:       ${results.category} (${Math.round(results.category_confidence * 100)}%)
+🔴  Urgency:        ${results.urgency}
+⭐  Importance:     ${results.importance}
+▲   Priority Level: ${results.priority_level}
+🧠  Sentiment:      ${results.sentiment} (${Math.round(results.sentiment_confidence * 100)}%)
+💬  Reply Intent:   ${results.reply_intent}
 📝  Summary:
 ${results.summary}`;
-
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
@@ -169,12 +180,11 @@ ${results.summary}`;
   return (
     <section className="results-section">
       <div className="results-header">
-        <h2 className="results-title">📊 Analysis Results</h2>
-        <button
-          id="copy-results-btn"
-          className={`btn-copy ${copied ? "copied" : ""}`}
-          onClick={handleCopy}
-        >
+        <div className="results-title">
+          <div className="results-title-dot" />
+          Analysis Results
+        </div>
+        <button id="copy-results-btn" className={`btn-copy ${copied ? "copied" : ""}`} onClick={handleCopy}>
           <span>{copied ? "✅" : "📋"}</span>
           <span>{copied ? "Copied!" : "Copy Results"}</span>
         </button>
@@ -182,7 +192,12 @@ ${results.summary}`;
 
       <div className="results-grid">
         <CategoryCard  category={results.category}   confidence={results.category_confidence} />
-        <PriorityCard  priority={results.priority}   confidence={results.priority_confidence} />
+        <PriorityCard
+          urgency={results.urgency || results.priority}
+          importance={results.importance || "Normal"}
+          priorityLevel={results.priority_level || "Low"}
+          confidence={results.priority_confidence}
+        />
         <SentimentCard sentiment={results.sentiment} confidence={results.sentiment_confidence} />
         <IntentCard    intent={results.reply_intent} method={results.intent_method} />
         <SummaryCard   summary={results.summary} />

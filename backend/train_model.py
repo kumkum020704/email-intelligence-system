@@ -7,12 +7,18 @@ What this script does:
 1. Loads emails.csv
 2. Cleans text using preprocessing.py
 3. Trains 4 separate classifiers:
-   - Category  (5 classes): compares LR, NB, RF → saves best by F1
-   - Priority  (2 classes): Logistic Regression
-   - Sentiment (3 classes): Logistic Regression
-   - Reply Intent (6 classes): Logistic Regression
+   - Category     (5 classes):  compares LR, NB, RF → saves best by F1
+   - Priority     (2 classes):  Logistic Regression  (Urgent / Not Urgent)
+   - Sentiment    (3 classes):  Logistic Regression
+   - Reply Intent (8 classes):  Logistic Regression
+       classes: Apology, Availability Confirmation, Confirmation Required,
+                Follow-up, Information Submission, Answer Required,
+                Rejection, Thank You
 4. Saves all models + vectorizers to models/ folder via joblib
 5. Prints classification reports + saves confusion matrix charts
+
+Note: priority_level / urgency / importance are rule-based in app.py — no
+separate model is needed for those fields.
 
 Run:
     python train_model.py
@@ -73,6 +79,8 @@ def load_data():
     missing = required - set(df.columns)
     if missing:
         raise ValueError(f"Missing columns in dataset: {missing}")
+    # Drop rows with missing values in core columns
+    df = df.dropna(subset=list(required))
     print(f"[OK] Loaded dataset: {len(df)} rows")
     return df
 
@@ -86,8 +94,8 @@ def make_pipeline(classifier):
     """Wrap a classifier in a TF-IDF pipeline."""
     return Pipeline([
         ("tfidf", TfidfVectorizer(
-            max_features=5000,
-            ngram_range=(1, 2),   # unigrams + bigrams
+            max_features=8000,
+            ngram_range=(1, 3),   # unigrams + bigrams + trigrams for phrase matching
             sublinear_tf=True,    # log-scale TF for better performance
         )),
         ("clf", classifier),
